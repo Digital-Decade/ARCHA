@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://d38mep3bns3sf"]
+
+[ext_resource type="Script" uid="uid://donlmp35w0nqu" path="res://ui/LocaRu/sort_screen.gd" id="1_k4gxh"]
+[ext_resource type="PackedScene" uid="uid://bcgmxtbwb0u0t" path="res://ui/LocaRu/pair_compare_view.tscn" id="2_0svoj"]
+[ext_resource type="PackedScene" uid="uid://d18wkhr3xoq74" path="res://ui/LocaRu/image_browser_view.tscn" id="3_mtaqn"]
+[ext_resource type="PackedScene" uid="uid://ctvxlvytu4ati" path="res://ui/LocaRu/image_preview_overlay.tscn" id="4_to2d5"]
+
+[node name="Control" type="Control" unique_id=1336293767]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="SortScreen" type="VBoxContainer" parent="." unique_id=95941584]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("1_k4gxh")
+
+[node name="TopBar" type="HBoxContainer" parent="SortScreen" unique_id=585780715]
+layout_mode = 2
+
+[node name="OpenFolderButton" type="Button" parent="SortScreen/TopBar" unique_id=789786998]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Open Folder"
+
+[node name="StatusLabel" type="Label" parent="SortScreen/TopBar" unique_id=2038665487]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ModeButton" type="Button" parent="SortScreen/TopBar" unique_id=734041777]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Change mode"
+
+[node name="UndoButton" type="Button" parent="SortScreen/TopBar" unique_id=1639576701]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Undo"
+
+[node name="SkipButton" type="Button" parent="SortScreen/TopBar" unique_id=1169932202]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Skip"
+
+[node name="PairCompareView" parent="SortScreen" unique_id=257348309 instance=ExtResource("2_0svoj")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 3.0
+
+[node name="ImageBrowserView" parent="SortScreen" unique_id=389168159 instance=ExtResource("3_mtaqn")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FolderDialog" type="FileDialog" parent="SortScreen" unique_id=276758244]
+unique_name_in_owner = true
+file_mode = 2
+access = 2
+
+[node name="ImagePreviewOverlay" parent="." unique_id=723390430 instance=ExtResource("4_to2d5")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15

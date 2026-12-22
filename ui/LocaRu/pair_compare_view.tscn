@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://bcgmxtbwb0u0t"]
+
+[ext_resource type="Script" uid="uid://d1lbvgeqg5piw" path="res://ui/LocaRu/pair_compare_view.gd" id="1_x0ii6"]
+
+[node name="PairCompareView" type="HBoxContainer" unique_id=257348309]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_x0ii6")
+
+[node name="LeftButton" type="TextureButton" parent="." unique_id=1961351146]
+layout_mode = 2
+size_flags_horizontal = 3
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="RightButton" type="TextureButton" parent="." unique_id=1994909043]
+layout_mode = 2
+size_flags_horizontal = 3
+ignore_texture_size = true
+stretch_mode = 5

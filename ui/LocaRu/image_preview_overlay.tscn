@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://ctvxlvytu4ati"]
+
+[ext_resource type="Script" uid="uid://c3yspijhyyh77" path="res://ui/LocaRu/image_preview_overlay.gd" id="1_17ofx"]
+
+[node name="ImagePreviewOverlay" type="ColorRect" unique_id=723390430]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+script = ExtResource("1_17ofx")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1440086503]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ImageRect" type="TextureRect" parent="VBoxContainer" unique_id=1247232543]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoLabel" type="Label" parent="VBoxContainer" unique_id=2046806443]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="VBoxContainer" unique_id=1934192098]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Close"

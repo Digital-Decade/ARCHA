@@ -13,8 +13,8 @@ config_version=5
 config/name="ARCHA"
 config/version="1.0.1"
 run/main_scene="uid://dq5hqcs8pwhd6"
-config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://Assets/icon.svg"
+config/features=PackedStringArray("4.8", "Mobile")
+config/icon="res://ui/assets/icon.svg"
 
 [display]
 
@@ -23,7 +23,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/code_time/plugin.cfg")
+enabled=PackedStringArray()
 
 [physics]
 

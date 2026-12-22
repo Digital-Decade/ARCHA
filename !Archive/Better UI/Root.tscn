@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://krupwojnsmv1"]
 
 [ext_resource type="Script" uid="uid://btl4omjxx5wj1" path="res://!Archive/Better UI/Main.gd" id="1_kd5p3"]
-[ext_resource type="Texture2D" uid="uid://bg377l6j4b7n2" path="res://Assets/icon.svg" id="1_nkvuk"]
+[ext_resource type="Texture2D" uid="uid://bg377l6j4b7n2" path="res://ui/assets/icon.svg" id="1_nkvuk"]
 
 [node name="Root" type="Control" unique_id=1931088732]
 layout_mode = 3
