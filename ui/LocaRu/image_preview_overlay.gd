@@ -11,9 +11,9 @@ func _ready() -> void:
 	visible = false
 
 
-func show_item(file_path: String, rank: int, item: ItemBelief) -> void:
+func show_item(file_path: String, caption: String) -> void:
 	_image_rect.texture = ImageFolderLoader.load_texture(file_path, 0)
-	_info_label.text = "#%d | %s | score: %.3f" % [rank, item.id, item.score]
+	_info_label.text = caption
 	visible = true
 
 

@@ -18,7 +18,9 @@ var _start_usec: int = 0
 
 func start(start_pos: float, velocity: float) -> void:
 	if absf(velocity) < MIN_VELOCITY:
-		stop()
+		_start_pos = start_pos
+		_distance = 0.0
+		_duration_sec = 0.0
 		return
 	var dpi: float = maxf(96.0, float(DisplayServer.screen_get_dpi()))
 	var decel: float = FLING_FRICTION * PHYS_BASE * dpi
@@ -33,12 +35,14 @@ func start(start_pos: float, velocity: float) -> void:
 func stop() -> float:
 	if _duration_sec <= 0.0:
 		return 0.0
-	var t: float = clampf((Time.get_ticks_usec() - _start_usec) / 1000000.0 / _duration_sec, 0.0, 1.0)
+	var t: float = _progress()
 	var vel: float = 0.0
 	if t < 1.0:
 		var t0: float = maxf(0.0, t - 0.005)
 		var t1: float = minf(1.0, t + 0.005)
 		vel = (_distance / _duration_sec) * (_spline_pos(t1) - _spline_pos(t0)) / (t1 - t0)
+	_start_pos += _distance * _spline_pos(t)
+	_distance = 0.0
 	_duration_sec = 0.0
 	return vel
 
@@ -46,15 +50,21 @@ func stop() -> float:
 func sample() -> float:
 	if _duration_sec <= 0.0:
 		return _start_pos + _distance
-	var t: float = clampf((Time.get_ticks_usec() - _start_usec) / 1000000.0 / _duration_sec, 0.0, 1.0)
+	var t: float = _progress()
 	if t >= 1.0:
+		_start_pos += _distance
+		_distance = 0.0
 		_duration_sec = 0.0
-		return _start_pos + _distance
+		return _start_pos
 	return _start_pos + _distance * _spline_pos(t)
 
 
 func is_active() -> bool:
 	return _duration_sec > 0.0
+
+
+func _progress() -> float:
+	return clampf((Time.get_ticks_usec() - _start_usec) / 1000000.0 / _duration_sec, 0.0, 1.0)
 
 
 static func _spline_pos(t: float) -> float:

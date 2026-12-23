@@ -1,22 +1,15 @@
 class_name SortScreen
 extends Control
 
-const WARM_EPOCHS: int = 15
-
-var _state: SolverState = SolverState.new()
-var _paths_by_id: Dictionary = {}
-var _items_by_id: Dictionary = {}
-var _folder: String = ""
+var _session: RankSession = RankSession.new()
 var _thumb_cache: ThumbCache = ThumbCache.new()
 var _thumb_workers: ThumbWorkers = ThumbWorkers.new()
+var _prefetch: AsyncSlot = AsyncSlot.new()
 var _browse_dirty: bool = true
-var _skipped: Dictionary = {}
-var _current_pair: Array[String] = []
-var _comp_counts: Dictionary = {}
-var _prefetch: PairPrefetch = PairPrefetch.new()
 
 
 func _ready() -> void:
+	_thumb_workers.set_job(_load_thumb)
 	_thumb_workers.queue.work_added.connect(_thumb_workers.dispatch)
 	_thumb_workers.decoded.connect(_thumb_cache.store_image)
 	_thumb_cache.thumb_ready.connect(%ImageBrowserView.apply_ready_thumb)
@@ -49,27 +42,11 @@ func _on_folder_selected(folder_path: String) -> void:
 	_prefetch.clear()
 	_thumb_cache.clear()
 	_thumb_workers.queue.clear()
-	_folder = folder_path
-	_state = SolverState.new()
-	_paths_by_id.clear()
-	_items_by_id.clear()
-	for path in ImageFolderLoader.list_image_paths(folder_path):
-		var id: String = path.get_file()
-		_paths_by_id[id] = path
-		var item: ItemBelief = ItemBelief.new()
-		item.id = id
-		_state.items.append(item)
-		_items_by_id[id] = item
-	_skipped.clear()
-	_current_pair.clear()
 	%SkipButton.disabled = true
-	if _state.items.size() < 2:
+	if not _session.open_folder(folder_path):
+		%UndoButton.disabled = true
 		%StatusLabel.text = "Need at least 2 images"
 		return
-	_skipped = ComparisonStore.load_skips(_folder)
-	_state.comparisons = ComparisonStore.load_comparisons(_folder)
-	_comp_counts = PairPicker.build_counts(_state.comparisons)
-	BtSolver.solve(_state, SolverConfig.new(), _items_by_id)
 	_browse_dirty = true
 	_update_status()
 	_show_next_pair()
@@ -78,24 +55,13 @@ func _on_folder_selected(folder_path: String) -> void:
 
 
 func _on_pair_picked(winner_id: String, loser_id: String) -> void:
-	var comp: Comparison = Comparison.new()
-	comp.winner_id = winner_id
-	comp.loser_id = loser_id
-	var t0: int = Time.get_ticks_usec()
-	_state.comparisons.append(comp)
-	ComparisonStore.save_comparisons(_folder, _state.comparisons)
-	_comp_counts[winner_id] = int(_comp_counts.get(winner_id, 0)) + 1
-	_comp_counts[loser_id] = int(_comp_counts.get(loser_id, 0)) + 1
-	var t1: int = Time.get_ticks_usec()
-	var warm: SolverConfig = SolverConfig.new()
-	warm.epochs = WARM_EPOCHS
-	BtSolver.solve(_state, warm, _items_by_id)
-	var t2: int = Time.get_ticks_usec()
+	var times: Dictionary = _session.record_pick(winner_id, loser_id)
+	var t_pair: int = Time.get_ticks_usec()
 	_browse_dirty = true
 	_update_status()
 	_show_next_pair()
 	print("io: %.1f ms | solve: %.1f ms | next_pair: %.1f ms" % [
-		(t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (Time.get_ticks_usec() - t2) / 1000.0
+		times["io_ms"], times["solve_ms"], (Time.get_ticks_usec() - t_pair) / 1000.0
 	])
 
 
@@ -115,62 +81,61 @@ func _refresh_browse_if_dirty() -> void:
 		return
 	var t0: int = Time.get_ticks_usec()
 	%ImageBrowserView.update_grid(
-		_sorted_items(), _paths_by_id, _thumb_cache, _thumb_workers.queue
+		_build_browser_entries(), _thumb_cache, _thumb_workers.queue
 	)
 	print("browse rebuild: %.1f ms" % [(Time.get_ticks_usec() - t0) / 1000.0])
 	_browse_dirty = false
 
 
-func _on_browse_item_selected(item_id: String) -> void:
-	var sorted: Array[ItemBelief] = _sorted_items()
+func _build_browser_entries() -> Array[Dictionary]:
+	var sorted: Array[ItemBelief] = _session.sorted_items()
+	var entries: Array[Dictionary] = []
 	for i in sorted.size():
-		if sorted[i].id == item_id:
-			%ImagePreviewOverlay.show_item(str(_paths_by_id.get(item_id, "")), i + 1, sorted[i])
-			return
+		var item: ItemBelief = sorted[i]
+		entries.append({
+			"id": item.id,
+			"path": _session.path_for(item.id),
+			"label": "#%d | %.2f" % [i + 1, item.score],
+		})
+	return entries
 
 
-func _sorted_items() -> Array[ItemBelief]:
-	var sorted: Array[ItemBelief] = _state.items.duplicate()
-	sorted.sort_custom(func(a: ItemBelief, b: ItemBelief) -> bool: return a.score > b.score)
-	return sorted
+func _on_browse_item_selected(item_id: String) -> void:
+	var ranked: Dictionary = _session.find_ranked_item(item_id)
+	if ranked.is_empty():
+		return
+	var item: ItemBelief = ranked["item"] as ItemBelief
+	var caption: String = "#%d | %s | score: %.3f" % [ranked["rank"], item.id, item.score]
+	%ImagePreviewOverlay.show_item(str(ranked["path"]), caption)
 
 
 func _on_undo_pressed() -> void:
-	_prefetch.clear()
-	if _state.comparisons.is_empty():
+	if not _session.can_undo():
 		return
-	var undone: Comparison = _state.comparisons.pop_back()
-	ComparisonStore.save_comparisons(_folder, _state.comparisons)
-	_comp_counts = PairPicker.build_counts(_state.comparisons)
-	for item in _state.items:
-		item.score = 0.0
-	BtSolver.solve(_state, SolverConfig.new(), _items_by_id)
+	_prefetch.clear()
+	var restored_pair: Array[String] = _session.undo_last()
 	_browse_dirty = true
 	_update_status()
-	if _paths_by_id.has(undone.winner_id) and _paths_by_id.has(undone.loser_id):
-		_show_pair(undone.winner_id, undone.loser_id)
+	if restored_pair.size() == 2:
+		_show_pair(restored_pair[0], restored_pair[1])
 	else:
 		_show_next_pair()
 
 
 func _on_skip_pressed() -> void:
-	if _current_pair.size() < 2:
+	if not _session.skip_current():
 		return
-	var a: String = _current_pair[0]
-	var b: String = _current_pair[1]
-	_skipped[Comparison.pair_key(a, b)] = [a, b] if a < b else [b, a]
-	ComparisonStore.save_skips(_folder, _skipped)
 	_show_next_pair()
 
 
 func _show_pair(left_id: String, right_id: String) -> void:
-	var img_l: Image = ImageFolderLoader.load_image(str(_paths_by_id.get(left_id, "")), 0)
-	var img_r: Image = ImageFolderLoader.load_image(str(_paths_by_id.get(right_id, "")), 0)
+	var img_l: Image = ImageFolderLoader.load_image(_session.path_for(left_id), 0)
+	var img_r: Image = ImageFolderLoader.load_image(_session.path_for(right_id), 0)
 	_display_pair(left_id, right_id, img_l, img_r)
 
 
 func _display_pair(left_id: String, right_id: String, img_l: Image, img_r: Image) -> void:
-	_current_pair = [left_id, right_id]
+	_session.set_current_pair(left_id, right_id)
 	var tex_l: Texture2D = ImageTexture.create_from_image(img_l) if img_l != null else null
 	var tex_r: Texture2D = ImageTexture.create_from_image(img_r) if img_r != null else null
 	%PairCompareView.show_pair(left_id, tex_l, right_id, tex_r)
@@ -179,27 +144,26 @@ func _display_pair(left_id: String, right_id: String, img_l: Image, img_r: Image
 
 
 func _queue_prefetch() -> void:
-	var next_pair: Array[String] = PairPicker.pick(_state.items, _comp_counts, _skipped)
+	var next_pair: Array[String] = _session.pick_next_pair()
 	if next_pair.size() < 2:
 		_prefetch.clear()
 		return
-	_prefetch.start(
-		next_pair,
-		str(_paths_by_id.get(next_pair[0], "")),
-		str(_paths_by_id.get(next_pair[1], ""))
-	)
+	var path_a: String = _session.path_for(next_pair[0])
+	var path_b: String = _session.path_for(next_pair[1])
+	_prefetch.start(_decode_pair.bind(next_pair, path_a, path_b))
 
 
 func _show_next_pair() -> void:
-	var next: Dictionary = _prefetch.take()
-	if not next.is_empty():
+	var next_raw: Variant = _prefetch.take()
+	if next_raw is Dictionary:
+		var next: Dictionary = next_raw as Dictionary
 		var p: Array[String] = next["pair"]
-		if not _skipped.has(Comparison.pair_key(p[0], p[1])):
+		if not _session.is_skipped(p[0], p[1]):
 			_display_pair(p[0], p[1], next["img_a"], next["img_b"])
 			return
-	var pair: Array[String] = PairPicker.pick(_state.items, _comp_counts, _skipped)
+	var pair: Array[String] = _session.pick_next_pair()
 	if pair.is_empty():
-		_current_pair.clear()
+		_session.clear_current_pair()
 		%SkipButton.disabled = true
 		%StatusLabel.text = "No unskipped pair found"
 		return
@@ -208,6 +172,18 @@ func _show_next_pair() -> void:
 
 func _update_status() -> void:
 	%StatusLabel.text = "%d images | %d comparisons" % [
-		_state.items.size(), _state.comparisons.size()
+		_session.item_count(), _session.comparison_count()
 	]
-	%UndoButton.disabled = _state.comparisons.is_empty()
+	%UndoButton.disabled = not _session.can_undo()
+
+
+static func _decode_pair(pair: Array[String], path_a: String, path_b: String) -> Dictionary:
+	return {
+		"pair": pair,
+		"img_a": ImageFolderLoader.load_image(path_a, 0),
+		"img_b": ImageFolderLoader.load_image(path_b, 0),
+	}
+
+
+static func _load_thumb(file_path: String) -> Image:
+	return ImageFolderLoader.load_image(file_path, ThumbCache.BASE_THUMB_SIZE)

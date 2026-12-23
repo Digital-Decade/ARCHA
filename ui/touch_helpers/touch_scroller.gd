@@ -6,7 +6,6 @@ signal tapped(pos: Vector2)
 enum State { IDLE, PRESSED, DRAGGING, SUPPRESSED }
 
 const DRAG_THRESHOLD: float = 16.0
-const STOP_COAST_SPEED: float = 50.0
 
 var _fling: AospFling = AospFling.new()
 var _tracker: FlickTracker = FlickTracker.new()
@@ -34,9 +33,8 @@ func step(bar: VScrollBar, active: bool) -> void:
 	if not active:
 		_fling.stop()
 		return
-	var max_scroll: float = maxf(bar.min_value, bar.max_value - bar.page)
 	var raw_pos: float = _fling.sample()
-	_scroll_pos = clampf(raw_pos, bar.min_value, max_scroll)
+	_scroll_pos = clampf(raw_pos, bar.min_value, _max_scroll(bar))
 	bar.value = _scroll_pos
 	if raw_pos != _scroll_pos:
 		_fling.stop()
@@ -47,6 +45,10 @@ func reset() -> void:
 	_state = State.IDLE
 
 
+func _max_scroll(bar: VScrollBar) -> float:
+	return maxf(bar.min_value, bar.max_value - bar.page)
+
+
 func _on_touch(event: InputEventScreenTouch, bar: VScrollBar) -> bool:
 	if event.index != 0:
 		return false
@@ -55,7 +57,7 @@ func _on_touch(event: InputEventScreenTouch, bar: VScrollBar) -> bool:
 		_tracker.begin(event.position.y, prev_vel)
 		_touch_start = event.position
 		_scroll_pos = bar.value
-		_state = State.SUPPRESSED if absf(prev_vel) > STOP_COAST_SPEED else State.PRESSED
+		_state = State.SUPPRESSED if absf(prev_vel) > AospFling.MIN_VELOCITY else State.PRESSED
 		return true
 	if _state == State.PRESSED:
 		tapped.emit(event.position)
@@ -73,7 +75,6 @@ func _on_drag(event: InputEventScreenDrag, bar: VScrollBar) -> bool:
 		if event.position.distance_to(_touch_start) < DRAG_THRESHOLD:
 			return true
 		_state = State.DRAGGING
-	var max_scroll: float = maxf(bar.min_value, bar.max_value - bar.page)
-	_scroll_pos = clampf(_scroll_pos - dy, bar.min_value, max_scroll)
+	_scroll_pos = clampf(_scroll_pos - dy, bar.min_value, _max_scroll(bar))
 	bar.value = _scroll_pos
 	return true

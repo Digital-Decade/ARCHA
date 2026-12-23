@@ -49,8 +49,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func update_grid(
-	sorted_items: Array[ItemBelief],
-	paths_by_id: Dictionary,
+	entries: Array[Dictionary],
 	thumb_cache: ThumbCache,
 	thumb_queue: ThumbQueue
 ) -> void:
@@ -60,12 +59,13 @@ func update_grid(
 	_item_idx_by_path.clear()
 	clear()
 	var all_paths: Array[String] = []
-	for i in sorted_items.size():
-		var item: ItemBelief = sorted_items[i]
-		var path: String = str(paths_by_id.get(item.id, ""))
+	for entry in entries:
+		var id: String = str(entry.get("id", ""))
+		var path: String = str(entry.get("path", ""))
+		var label: String = str(entry.get("label", ""))
 		var tex: Texture2D = _thumb_cache.get_thumb(path)
-		var idx: int = add_item("#%d | %.2f" % [i + 1, item.score], tex if tex != null else PLACEHOLDER)
-		set_item_metadata(idx, {"id": item.id, "path": path})
+		var idx: int = add_item(label, tex if tex != null else PLACEHOLDER)
+		set_item_metadata(idx, {"id": id, "path": path})
 		if not path.is_empty():
 			_item_idx_by_path[path] = idx
 			all_paths.append(path)

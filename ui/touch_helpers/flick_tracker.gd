@@ -7,7 +7,6 @@ const MAX_SAMPLE_SPAN_SEC: float = 0.15
 const DRAG_PAUSE_SEC: float = 0.10
 const CHAIN_WINDOW_SEC: float = 0.30
 const CHAIN_KEEP: float = 0.8
-const STOP_COAST_SPEED: float = 50.0
 const MAX_VELOCITY: float = 12000.0
 
 var _samples: Array[Vector2] = []
@@ -38,8 +37,8 @@ func release() -> float:
 	var vel: float = _raw_velocity()
 	var can_chain: bool = (
 		_now_sec() <= CHAIN_WINDOW_SEC
-		and absf(_prev_vel) > STOP_COAST_SPEED
-		and absf(vel) > STOP_COAST_SPEED
+		and absf(_prev_vel) > AospFling.MIN_VELOCITY
+		and absf(vel) > AospFling.MIN_VELOCITY
 		and signf(_prev_vel) == signf(vel)
 	)
 	if can_chain:
